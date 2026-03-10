@@ -762,6 +762,105 @@ const commands = {
 <span class="dimmed">-rwxr-xr-x</span>  <span class="green">vibes.sh</span>`;
   },
 
+  rm() {
+    const lines = [
+      '<span class="error">deleting system32...</span>',
+      '<span class="error">deleting capybara_facts.txt... DENIED</span>',
+      '<span class="dimmed">nice try. the capybaras are protected.</span>'
+    ];
+    return lines.join('\n');
+  },
+
+  cat() {
+    return `<span class="dimmed">did someone say cat?</span>
+<span class="error">this is a capybara-only zone.</span>
+<span class="dimmed">₍ᐢ•(ܫ)•ᐢ₎ please leave.</span>`;
+  },
+
+  pwd() {
+    return `<span class="dimmed">/home/lordspline/vibes</span>`;
+  },
+
+  ping() {
+    return `<span class="dimmed">PING capybara.localhost</span>
+<span class="dimmed">64 bytes from capy: time=0.042ms</span>
+<span class="dimmed">64 bytes from capy: time=0.069ms</span>
+<span class="dimmed">64 bytes from capy: time=4.200ms</span>
+<span class="accent">--- capybara.localhost ping statistics ---</span>
+<span class="dimmed">3 packets transmitted, 3 received, 0% packet loss</span>
+<span class="dimmed">vibes: excellent</span>`;
+  },
+
+  hire() {
+    return `<span class="accent">good taste.</span>
+<span class="dimmed">reach out:</span> <a href="https://linkedin.com/in/nsemwal" target="_blank" class="link">linkedin.com/in/nsemwal</a>`;
+  },
+
+  date() {
+    const now = new Date();
+    return `<span class="dimmed">${now.toString()}</span>
+<span class="dimmed">capybara standard time (CST)</span>`;
+  },
+
+  echo() {
+    return `<span class="dimmed">echo echo echo...</span>
+<span class="dimmed" style="opacity:0.6">echo echo echo...</span>
+<span class="dimmed" style="opacity:0.3">echo echo echo...</span>`;
+  },
+
+  man() {
+    return `<span class="dimmed">LORDSPLINE(1)          Capybara Manual          LORDSPLINE(1)
+
+NAME
+    lordspline - a chill dude building cool things
+
+SYNOPSIS
+    lordspline [--coffee] [--build] [--ship]
+
+DESCRIPTION
+    Writes code, pets capybaras, ships features.
+    Known side effects include excessive vibes.
+
+BUGS
+    None. Only features.
+
+SEE ALSO
+    capybara(1), capy(1), vibes(7)</span>`;
+  },
+
+  history() {
+    return `<span class="dimmed">    1  cd ~/capy
+    2  git commit -m "ship it"
+    3  python train_model.py --epochs 100
+    4  ssh capybara@pond
+    5  sudo pet capybara
+    6  npm run vibes
+    7  echo "let's go"</span>`;
+  },
+
+  coffee() {
+    return `<span class="accent">brewing...</span>
+<pre class="dimmed" style="font-size:12px;line-height:1.2;">
+    ( (
+     ) )
+  ........
+  |      |]
+  \\      /
+   \`----'
+</pre>
+<span class="dimmed">caffeine levels: optimal</span>`;
+  },
+
+  source() {
+    return `<span class="dimmed">// built with vibes, caffeine, and one long night</span>
+<span class="dimmed">// <a href="https://github.com/amywork777/nalin-site" target="_blank" class="link">github.com/amywork777/nalin-site</a></span>`;
+  },
+
+  '42'() {
+    return `<span class="dimmed">the answer to life, the universe, and everything.</span>
+<span class="dimmed">but what was the question?</span>`;
+  },
+
   neofetch() {
     return `<div class="neofetch-grid"><div class="neofetch-art">
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⣤⣄⢘⣒⣀⣀⣀⣀
@@ -1016,6 +1115,32 @@ function initBackground() {
 
   animate();
 }
+
+// ─── Konami Code ─────────────────────────────────────────────────
+const konamiCode = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+let konamiIndex = 0;
+document.addEventListener('keydown', (e) => {
+  if (e.key === konamiCode[konamiIndex]) {
+    konamiIndex++;
+    if (konamiIndex === konamiCode.length) {
+      konamiIndex = 0;
+      document.body.style.transition = 'transform 1s ease';
+      document.body.style.transform = 'rotate(360deg)';
+      setTimeout(() => { document.body.style.transform = ''; }, 1000);
+      appendOutput(`<div class="capybara-box"><span class="accent" style="font-size:24px;">₍ᐢ•(ܫ)•ᐢ₎ ₍ᐢ•(ܫ)•ᐢ₎ ₍ᐢ•(ܫ)•ᐢ₎</span>
+<span class="highlight">CAPYBARA MODE ACTIVATED</span>
+<span class="dimmed">you found the secret. you are now one with the capybara.</span></div>`);
+      scrollToBottom();
+    }
+  } else {
+    konamiIndex = 0;
+  }
+});
+
+// ─── Console Easter Egg ─────────────────────────────────────────
+console.log('%c ₍ᐢ•(ܫ)•ᐢ₎ hey dev, you found the console! ', 'background: #1a0a2e; color: #b388ff; font-size: 16px; padding: 8px; border-radius: 4px;');
+console.log('%c type "help" in the terminal for the basics... or try finding the secrets ;) ', 'color: #6b4d8a; font-size: 12px;');
+console.log('%c hint: there are ' + Object.keys(commands).length + ' commands total. how many can you find? ', 'color: #6b4d8a; font-size: 12px;');
 
 // ─── Initialize ──────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
