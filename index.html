@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>lordspline</title>
+<meta property="og:title" content="lordspline">
+<meta property="og:description" content="shipping software i can't code">
+<meta name="description" content="shipping software i can't code">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='10' y='20' width='80' height='65' rx='8' fill='none' stroke='%23b388ff' stroke-width='6'/><rect x='20' y='30' width='60' height='45' rx='4' fill='%231a0a2e'/><text x='30' y='62' font-family='monospace' font-size='24' fill='%23b388ff'>%3E_</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #0d0015;
+  --bg-light: #1a0a2e;
+  --primary: #b388ff;
+  --accent: #e0b0ff;
+  --dimmed: #6b4d8a;
+  --link: #ce93d8;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* CRT scan lines */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.15) 2px,
+    rgba(0, 0, 0, 0.15) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* CRT vignette */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 50%,
+    rgba(13, 0, 21, 0.6) 80%,
+    rgba(13, 0, 21, 0.95) 100%
+  );
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* Boot screen */
+#boot-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  padding: 40px;
+  overflow: hidden;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  transition: opacity 0.5s ease;
+}
+
+#boot-screen.fade-out {
+  opacity: 0;
+}
+
+#boot-content {
+  white-space: pre;
+  font-size: 14px;
+}
+
+#boot-content .boot-line {
+  opacity: 0;
+  transition: opacity 0.05s ease;
+}
+
+#boot-content .boot-line.visible {
+  opacity: 1;
+}
+
+.boot-ok {
+  color: #a5d6a7;
+}
+
+.boot-title {
+  color: var(--accent);
+  font-weight: 700;
+  text-shadow: 0 0 8px rgba(224, 176, 255, 0.3);
+}
+
+.boot-separator {
+  color: var(--dimmed);
+}
+
+.boot-ssh {
+  color: var(--accent);
+  text-shadow: 0 0 8px rgba(224, 176, 255, 0.3);
+}
+
+.boot-welcome {
+  color: var(--primary);
+  font-weight: 500;
+}
+
+/* Terminal */
+#terminal {
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px;
+  opacity: 0;
+  transition: opacity 0.5s ease, visibility 0s;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dimmed) var(--bg);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+#terminal.visible {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+}
+
+#terminal::-webkit-scrollbar {
+  width: 6px;
+}
+
+#terminal::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+#terminal::-webkit-scrollbar-thumb {
+  background: var(--dimmed);
+  border-radius: 3px;
+}
+
+#output {
+  margin-bottom: 0;
+}
+
+.output-block {
+  margin-bottom: 16px;
+}
+
+.output-block:last-child {
+  margin-bottom: 8px;
+}
+
+.prompt-line {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.prompt-text {
+  color: var(--accent);
+  text-shadow: 0 0 8px rgba(224, 176, 255, 0.3);
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.typed-command {
+  color: var(--primary);
+  margin-left: 0;
+}
+
+.response {
+  padding-left: 0;
+  margin-top: 4px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.response a {
+  color: var(--link);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.response a:hover {
+  border-bottom-color: var(--link);
+}
+
+.accent {
+  color: var(--accent);
+  text-shadow: 0 0 8px rgba(224, 176, 255, 0.3);
+}
+
+.dimmed {
+  color: var(--dimmed);
+}
+
+.highlight {
+  color: var(--accent);
+  font-weight: 500;
+  text-shadow: 0 0 8px rgba(224, 176, 255, 0.3);
+}
+
+.link-color {
+  color: var(--link);
+}
+
+.green {
+  color: #a5d6a7;
+}
+
+.error {
+  color: #ef9a9a;
+}
+
+/* Input line */
+#input-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+#input-line .prompt-text {
+  flex-shrink: 0;
+}
+
+#command-input {
+  background: transparent;
+  border: none;
+  color: var(--primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  caret-color: var(--accent);
+  line-height: 1.6;
+}
+
+#command-input::placeholder {
+  color: var(--dimmed);
+  opacity: 0.5;
+}
+
+/* Cursor blink */
+.cursor-blink {
+  display: inline-block;
+  width: 8px;
+  height: 16px;
+  background: var(--accent);
+  animation: blink 1s step-end infinite;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Command badges */
+.command-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  margin: 2px 4px;
+  background: var(--bg-light);
+  border: 1px solid var(--dimmed);
+  border-radius: 4px;
+  color: var(--accent);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  user-select: none;
+}
+
+.command-badge:hover {
+  background: rgba(179, 136, 255, 0.1);
+  border-color: var(--primary);
+  text-shadow: 0 0 8px rgba(224, 176, 255, 0.3);
+}
+
+/* Welcome banner */
+.welcome-text {
+  margin-bottom: 8px;
+}
+
+/* Neofetch */
+.neofetch-grid {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  gap: 0 16px;
+}
+
+.neofetch-art {
+  white-space: pre;
+  color: var(--accent);
+  text-shadow: 0 0 8px rgba(224, 176, 255, 0.3);
+  line-height: 1.4;
+}
+
+.neofetch-info {
+  white-space: pre;
+  line-height: 1.4;
+}
+
+/* Capybara box */
+.capybara-box {
+  border: 1px solid var(--dimmed);
+  padding: 12px 16px;
+  display: inline-block;
+  margin-top: 4px;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  body {
+    font-size: 12px;
+  }
+
+  #boot-screen {
+    padding: 20px 16px;
+  }
+
+  #boot-content {
+    font-size: 12px;
+  }
+
+  #terminal {
+    padding: 12px;
+  }
+
+  #command-input {
+    font-size: 12px;
+  }
+
+  .command-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+
+  .neofetch-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Boot Screen -->
+<div id="boot-screen">
+  <div id="boot-content"></div>
+</div>
+
+<!-- Terminal -->
+<div id="terminal" onclick="focusInput()">
+  <div id="output"></div>
+  <div id="input-line">
+    <span class="prompt-text">lordspline ~$&nbsp;</span>
+    <input type="text" id="command-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  </div>
+</div>
+
+<script>
+// ─── Boot Sequence ───────────────────────────────────────────────
+const bootLines = [
+  { text: 'LORDSPLINE BIOS v4.2.0', cls: 'boot-title', delay: 80 },
+  { text: '\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550', cls: 'boot-separator', delay: 40 },
+  { text: 'Memory check... 65536 KB OK', cls: '', delay: 60 },
+  { text: 'Loading kernel modules...', cls: '', delay: 50 },
+  { text: '[OK] network', cls: 'boot-ok', delay: 40 },
+  { text: '[OK] gpu', cls: 'boot-ok', delay: 35 },
+  { text: '[OK] capybara-runtime', cls: 'boot-ok', delay: 45 },
+  { text: '[OK] vibes', cls: 'boot-ok', delay: 30 },
+  { text: '', cls: '', delay: 80 },
+  { text: 'Establishing connection...', cls: '', delay: 200 },
+  { text: 'ssh lordspline', cls: 'boot-ssh', delay: 400 },
+  { text: '', cls: '', delay: 200 },
+  { text: 'Welcome.', cls: 'boot-welcome', delay: 300 },
+];
+
+async function runBoot() {
+  const container = document.getElementById('boot-content');
+  for (const line of bootLines) {
+    const el = document.createElement('div');
+    el.className = 'boot-line';
+    if (line.cls) el.classList.add(line.cls);
+    el.textContent = line.text || '\u00A0';
+    container.appendChild(el);
+    await sleep(line.delay);
+    el.classList.add('visible');
+  }
+
+  await sleep(400);
+
+  const bootScreen = document.getElementById('boot-screen');
+  bootScreen.classList.add('fade-out');
+
+  await sleep(500);
+
+  bootScreen.style.display = 'none';
+
+  const terminal = document.getElementById('terminal');
+  terminal.classList.add('visible');
+
+  showWelcome();
+  focusInput();
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// ─── Terminal Logic ──────────────────────────────────────────────
+const commandHistory = [];
+let historyIndex = -1;
+
+const commandInput = document.getElementById('command-input');
+const output = document.getElementById('output');
+const terminal = document.getElementById('terminal');
+
+function focusInput() {
+  commandInput.focus();
+}
+
+function scrollToBottom() {
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function showWelcome() {
+  const welcomeHTML = `<div class="welcome-text"><span class="accent">welcome to lordspline's terminal.</span>
+<span class="dimmed">type a command or click one below to get started.</span>
+
+ <span class="command-badge" onclick="runCommand('about')">about</span> <span class="command-badge" onclick="runCommand('work')">work</span> <span class="command-badge" onclick="runCommand('projects')">projects</span> <span class="command-badge" onclick="runCommand('research')">research</span> <span class="command-badge" onclick="runCommand('links')">links</span> <span class="command-badge" onclick="runCommand('help')">help</span>
+</div>`;
+  appendOutput(welcomeHTML);
+}
+
+function appendOutput(html) {
+  const block = document.createElement('div');
+  block.className = 'output-block';
+  block.innerHTML = html;
+  output.appendChild(block);
+  scrollToBottom();
+}
+
+function appendCommandOutput(cmd, responseHTML) {
+  const html = `<div class="prompt-line"><span class="prompt-text">lordspline ~$&nbsp;</span><span class="typed-command">${escapeHTML(cmd)}</span></div><div class="response">${responseHTML}</div>`;
+  appendOutput(html);
+}
+
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ─── Commands ────────────────────────────────────────────────────
+const capybaraFacts = [
+  'capybaras can hold their breath for up to 5 minutes.',
+  'a group of capybaras is called a herd.',
+  'capybaras are the largest living rodents on earth.',
+  'capybaras can sleep in water with just their noses poking out.',
+  'capybaras are semi-aquatic and have webbed feet.',
+];
+
+const commands = {
+  help() {
+    return `<span class="accent">available commands:</span>
+
+  <span class="highlight">about</span>      <span class="dimmed">-</span> who i am
+  <span class="highlight">work</span>       <span class="dimmed">-</span> work experience
+  <span class="highlight">projects</span>   <span class="dimmed">-</span> things i've built
+  <span class="highlight">research</span>   <span class="dimmed">-</span> published work
+  <span class="highlight">links</span>      <span class="dimmed">-</span> find me online
+  <span class="highlight">capybara</span>   <span class="dimmed">-</span> :)
+  <span class="highlight">clear</span>      <span class="dimmed">-</span> clear terminal
+  <span class="highlight">help</span>       <span class="dimmed">-</span> show this message`;
+  },
+
+  about() {
+    return `<span class="accent">nalin semwal</span> <span class="dimmed">(lordspline)</span>
+
+  shipping software i can't code.
+
+  <span class="dimmed">&gt;</span> co-founder @ <span class="highlight">capy</span> <span class="dimmed">(YC F24)</span>
+  <span class="dimmed">&gt;</span> previously scrapybara / multion / drdo
+  <span class="dimmed">&gt;</span> ms cs @ <span class="highlight">georgia tech</span>
+  <span class="dimmed">&gt;</span> based in sf`;
+  },
+
+  work() {
+    return `<span class="accent">work experience</span>
+
+  <span class="highlight">capy</span> <span class="dimmed">|</span> co-founder <span class="dimmed">| 2024 - present</span>
+    AI SWE used by 50k+ engineers
+    <a href="https://capy.ai" target="_blank" rel="noopener">capy.ai</a>
+
+  <span class="highlight">scrapybara</span> <span class="dimmed">|</span> co-founder
+    virtual desktops for AI agents
+    <a href="https://scrapybara.com" target="_blank" rel="noopener">scrapybara.com</a>
+
+  <span class="highlight">multion</span> <span class="dimmed">|</span> LLM agent research
+    Retrieve API development
+
+  <span class="highlight">drdo</span> <span class="dimmed">|</span> Centre for AI & Robotics`;
+  },
+
+  projects() {
+    return `<span class="accent">projects</span>
+
+  <span class="highlight">crashboard</span>
+    <a href="https://github.com/lordspline/crashboard" target="_blank" rel="noopener">github.com/lordspline/crashboard</a>
+
+  <span class="highlight">LLM pruning & merging</span>
+    <a href="https://huggingface.co/lordspline" target="_blank" rel="noopener">huggingface.co/lordspline</a>
+
+  <span class="highlight">AI-enhanced LiDAR</span>
+    point cloud processing & analysis
+
+  <span class="highlight">Figure 01 robots</span>
+    humanoid robotics research`;
+  },
+
+  research() {
+    return `<span class="accent">research</span>
+
+  <span class="highlight">"I don't feel so good!: Detecting Depressive
+  Tendencies using Transformer-based Multimodal
+  Frameworks"</span>
+
+  <span class="dimmed">MLNLP 2022 | ACM</span>
+  <a href="https://dl.acm.org/doi/10.1145/3578741.3578817" target="_blank" rel="noopener">paper</a>  <a href="https://scholar.google.com/citations?user=te34C7oAAAAJ" target="_blank" rel="noopener">google scholar</a>`;
+  },
+
+  links() {
+    return `<span class="accent">links</span>
+
+  <span class="highlight">github</span>      <a href="https://github.com/lordspline" target="_blank" rel="noopener">github.com/lordspline</a>
+  <span class="highlight">x</span>           <a href="https://x.com/lordspline" target="_blank" rel="noopener">x.com/lordspline</a>
+  <span class="highlight">linkedin</span>    <a href="https://linkedin.com/in/nsemwal" target="_blank" rel="noopener">linkedin.com/in/nsemwal</a>
+  <span class="highlight">huggingface</span> <a href="https://huggingface.co/lordspline" target="_blank" rel="noopener">huggingface.co/lordspline</a>`;
+  },
+
+  capybara() {
+    return `<div class="capybara-box"><span class="accent">
+    \u2584\u2584\u2584\u2584\u2584\u2584\u2584\u2584
+  \u2584\u2588\u2580   \u2580\u2580\u2588\u2584
+ \u2588\u2588  \u25CF    \u25CF  \u2588\u2588
+ \u2588\u2588    \u2584\u2584    \u2588\u2588
+  \u2588\u2588  \u2580\u2580\u2580\u2580  \u2588\u2588
+   \u2580\u2588\u2584\u2584\u2584\u2584\u2584\u2588\u2580
+  \u2588\u2588\u2588\u2588 \u2588\u2588 \u2588\u2588\u2588\u2588
+</span>
+  <span class="highlight">~ capybara spotted ~</span>
+  <span class="dimmed">\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035\u2035</span>
+  <span class="dimmed">the world's chillest rodent.</span></div>`;
+  },
+
+  clear() {
+    output.innerHTML = '';
+    return null;
+  },
+
+  // Hidden commands
+  sudo() {
+    return `<span class="error">nice try.</span>`;
+  },
+
+  vim() {
+    return `<span class="dimmed">you can check out any time you like, but you can never leave.</span>`;
+  },
+
+  exit() {
+    return `<span class="dimmed">there is no escape. only capybaras.</span>`;
+  },
+
+  whoami() {
+    return `lordspline`;
+  },
+
+  ls() {
+    return `<span class="dimmed">drwxr-xr-x</span>  about.txt
+<span class="dimmed">drwxr-xr-x</span>  <span class="highlight">work/</span>
+<span class="dimmed">drwxr-xr-x</span>  <span class="highlight">projects/</span>
+<span class="dimmed">-rw-r--r--</span>  capybara_facts.txt
+<span class="dimmed">-rw-------</span>  <span class="dimmed">.secret</span>
+<span class="dimmed">-rwxr-xr-x</span>  <span class="green">vibes.sh</span>`;
+  },
+
+  neofetch() {
+    return `<div class="neofetch-grid"><div class="neofetch-art">
+   \u2584\u2584\u2584\u2584\u2584\u2584
+ \u2584\u2588\u2580  \u2580\u2580\u2588\u2584
+\u2588\u2588 \u25CF  \u25CF \u2588\u2588
+\u2588\u2588  \u2584\u2584  \u2588\u2588
+ \u2580\u2588\u2584\u2584\u2584\u2588\u2580
+ \u2588\u2588 \u2588\u2588 \u2588\u2588</div><div class="neofetch-info">
+<span class="highlight">lordspline</span>@<span class="highlight">capybara</span>
+<span class="dimmed">\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500</span>
+<span class="highlight">OS:</span> CapybaraOS 4.2.0
+<span class="highlight">Host:</span> sf, california
+<span class="highlight">Shell:</span> lordspline-sh
+<span class="highlight">Uptime:</span> since 1999
+<span class="highlight">Packages:</span> vibes, capy, llms
+<span class="highlight">Theme:</span> deep purple [dark]
+<span class="highlight">Terminal:</span> this one
+<span class="highlight">CPU:</span> caffeine-powered
+<span class="highlight">Memory:</span> 65536 KB OK</div></div>`;
+  },
+};
+
+function handleUnknown(cmd) {
+  let resp = `<span class="error">command not found: ${escapeHTML(cmd)}</span>`;
+  if (Math.random() < 0.5) {
+    const fact = capybaraFacts[Math.floor(Math.random() * capybaraFacts.length)];
+    resp += `\n<span class="dimmed">fun fact: ${fact}</span>`;
+  }
+  return resp;
+}
+
+function processCommand(input) {
+  const cmd = input.trim().toLowerCase();
+  if (!cmd) return;
+
+  if (cmd in commands) {
+    const result = commands[cmd]();
+    if (result !== null) {
+      appendCommandOutput(input, result);
+    } else {
+      // clear: just show the prompt that was typed
+      const html = `<div class="prompt-line"><span class="prompt-text">lordspline ~$&nbsp;</span><span class="typed-command">${escapeHTML(input)}</span></div>`;
+      // Don't append for clear, output already cleared
+    }
+  } else {
+    appendCommandOutput(input, handleUnknown(cmd));
+  }
+
+  scrollToBottom();
+}
+
+function runCommand(cmd) {
+  processCommand(cmd);
+  commandHistory.push(cmd);
+  historyIndex = commandHistory.length;
+  focusInput();
+}
+
+// ─── Input Handling ──────────────────────────────────────────────
+commandInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const value = this.value.trim();
+    if (value) {
+      commandHistory.push(value);
+      historyIndex = commandHistory.length;
+      processCommand(value);
+    } else {
+      // Empty enter: just show a blank prompt line
+      const html = `<div class="prompt-line"><span class="prompt-text">lordspline ~$&nbsp;</span></div>`;
+      appendOutput(html);
+    }
+    this.value = '';
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (commandHistory.length > 0 && historyIndex > 0) {
+      historyIndex--;
+      this.value = commandHistory[historyIndex];
+      // Move cursor to end
+      setTimeout(() => {
+        this.selectionStart = this.selectionEnd = this.value.length;
+      }, 0);
+    }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (historyIndex < commandHistory.length - 1) {
+      historyIndex++;
+      this.value = commandHistory[historyIndex];
+      setTimeout(() => {
+        this.selectionStart = this.selectionEnd = this.value.length;
+      }, 0);
+    } else {
+      historyIndex = commandHistory.length;
+      this.value = '';
+    }
+  }
+});
+
+// ─── Initialize ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', runBoot);
+</script>
+</body>
+</html>
